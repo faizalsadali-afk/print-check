@@ -225,7 +225,7 @@ const PRINTERS=[
  {id:'giga',brand:'Elegoo',name:'OrangeStorm Giga',x:800,y:800,z:1000}];
 const DENS={PLA:1.24,PETG:1.27,TPU:1.21,ABS:1.04};
 /* Google Form: paste the form's pre-filled link here (see the instructor notes at the bottom of the page). */
-const FORM_LINK='https://docs.google.com/forms/d/e/1FAIpQLSfz7CyjP8kFoSS6j4yVUdjpb4IOJ2sqBtVhbjTe2Rk516Y04w/viewform?usp=pp_url';
+const FORM_LINK='https://docs.google.com/forms/d/e/1FAIpQLSfz7CyjP8kFoSS6j4yVUdjpb4IOJ2sqBtVhbjTe2Rk516Y04w/viewform?usp=pp_url&entry.1265778104=NAME&entry.498802161=STUDENTID&entry.840864304=COURSE&entry.1798700961=INSTRUCTOR&entry.321328513=RESULT';
 function formURL(){let l=FORM_LINK;try{l=localStorage.getItem('p3d-form')||l}catch(e){}try{const u=new URL(l);return /docs\.google\.com|forms\.gle/.test(u.host)?u:null}catch(e){return null}}
 const DEF={minWall:0.8,ovAngle:45,ovArea:100,thinFail:2,minBase:30,minSize:5,margin:2,maxMB:50,maxTris:1000000,maxGrams:150,infill:15};
 const SETF=[['minWall','Minimum wall thickness (mm)',0.1],['ovAngle','Overhang angle from vertical (°)',1],['ovArea','Overhang area before supports needed (mm²)',1],['thinFail','Thin area that fails the check (%)',0.1],['minBase','Minimum bed contact area (mm²)',1],['minSize','Smallest allowed model size (mm)',0.5],['margin','Clearance kept from bed edges (mm)',1],['maxMB','Largest file (MB)',1],['maxTris','Most triangles allowed',1000],['maxGrams','Filament limit per print (g)',1],['infill','Infill used for the estimate (%)',1]];
