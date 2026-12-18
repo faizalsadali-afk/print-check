@@ -107,6 +107,14 @@ details.set summary{cursor:pointer;font:800 22px Archivo,Inter,sans-serif;min-he
 .fl{display:grid;gap:4px;font-size:14px;color:var(--mute);margin:6px 0 4px}
 .sg label{display:grid;gap:4px;font-size:14px;color:var(--mute)}
 .note{color:var(--mute);font-size:14px}
+.strow{display:flex;flex-wrap:wrap;gap:10px;margin:14px 0}.strow input{flex:1 1 220px;max-width:340px;text-transform:uppercase;font-weight:600;letter-spacing:.04em}
+.stout:empty{display:none}.stout{border-radius:14px;padding:18px 20px;background:var(--card);display:grid;gap:4px}
+.stout b{font:800 clamp(24px,3.4vw,40px)/1.05 Archivo,Inter,sans-serif}
+.stout.ok{background:light-dark(#e3f5ea,#14301f)}.stout.ok b{color:var(--ok)}
+.stout.no{background:light-dark(#fde6e7,#3a1517)}.stout.no b{color:var(--bad)}
+.stout.wait b{color:var(--warn)}
+.mine{list-style:none;padding:0;margin:12px 0 0;display:flex;flex-wrap:wrap;gap:8px}
+.mine button{background:var(--card);color:var(--ink);border:1px solid var(--line);font-weight:600}
 footer{background:var(--chamber);border-top:6px solid var(--yel)}
 footer p{max-width:1240px;margin:0 auto;color:#b9c0c7;font-size:14px}
 .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
@@ -196,6 +204,16 @@ footer p{max-width:1240px;margin:0 auto;color:#b9c0c7;font-size:14px}
  </div>
 </section>
 
+<section class="band" id="approval">
+ <div class="wrap">
+  <h2>Approval status</h2>
+  <p class="note">After you submit the form, your instructor approves or rejects it. Come back here and check with your check code. New answers can take up to 5 minutes to appear.</p>
+  <div class="strow"><input type="text" id="stCode" placeholder="PRT-XXXX-XXXX" aria-label="Check code" autocapitalize="characters"><button type="button" id="stBtn">Check status</button></div>
+  <div class="stout" id="stOut" role="status"></div>
+  <ul class="mine" id="mine"></ul>
+ </div>
+</section>
+
 <section class="band">
  <details class="set" id="setBox">
   <summary>Lab rules (for instructors)</summary>
@@ -227,6 +245,8 @@ const DENS={PLA:1.24,PETG:1.27,TPU:1.21,ABS:1.04};
 /* Google Form: paste the form's pre-filled link here (see the instructor notes at the bottom of the page). */
 const FORM_LINK='https://docs.google.com/forms/d/e/1FAIpQLSfz7CyjP8kFoSS6j4yVUdjpb4IOJ2sqBtVhbjTe2Rk516Y04w/viewform?usp=pp_url&entry.1265778104=NAME&entry.498802161=STUDENTID&entry.840864304=COURSE&entry.1798700961=INSTRUCTOR&entry.321328513=RESULT';
 function formURL(){let l=FORM_LINK;try{l=localStorage.getItem('p3d-form')||l}catch(e){}try{const u=new URL(l);return /docs\.google\.com|forms\.gle/.test(u.host)?u:null}catch(e){return null}}
+/* Approval list: the "Publish to web" CSV link of the Status tab (code, status, comment). */
+const STATUS_CSV='https://docs.google.com/spreadsheets/d/e/2PACX-1vSKmUc4f9oj1Pkg9hoPryHbOqxBtN3Y1rYAmsRi6MGSs917630SYNCH-YAwbDIlwjIOaUFQ374XDSLl/pub?gid=913216992&single=true&output=csv';
 const DEF={minWall:0.8,ovAngle:45,ovArea:100,thinFail:2,minBase:30,minSize:5,margin:2,maxMB:50,maxTris:1000000,maxGrams:150,infill:15};
 const SETF=[['minWall','Minimum wall thickness (mm)',0.1],['ovAngle','Overhang angle from vertical (°)',1],['ovArea','Overhang area before supports needed (mm²)',1],['thinFail','Thin area that fails the check (%)',0.1],['minBase','Minimum bed contact area (mm²)',1],['minSize','Smallest allowed model size (mm)',0.5],['margin','Clearance kept from bed edges (mm)',1],['maxMB','Largest file (MB)',1],['maxTris','Most triangles allowed',1000],['maxGrams','Filament limit per print (g)',1],['infill','Infill used for the estimate (%)',1]];
 let S={...DEF};
@@ -401,7 +421,7 @@ const grams=()=>{const sh=Math.min(M.vol,M.area*0.9);return(sh+(M.vol-sh)*S.infi
 const fields=[['sName','Name'],['sId','Student ID'],['sCourse','Course'],['sLect','Instructor']];
 async function sha(buf){try{return[...new Uint8Array(await crypto.subtle.digest('SHA-256',buf))].map(b=>b.toString(16).padStart(2,'0')).join('')}catch(e){let h=2166136261;const u=new Uint8Array(buf);for(let i=0;i<u.length;i++)h=Math.imul(h^u[i],16777619);return(h>>>0).toString(16).padStart(8,'0')}}
 async function codeFor(){const s=await sha(new TextEncoder().encode([F.sha,$('printer').value,$('units').value,$('mat').value,'ready'].join('|')));const A='ABCDEFGHJKLMNPQRSTUVWXYZ23456789';let c='';for(let i=0;i<8;i++)c+=A[parseInt(s.slice(i*2,i*2+2),16)%32];return'PRT-'+c.slice(0,4)+'-'+c.slice(4)}
-let rendSeq=0,shareText='',resultLine='';
+let rendSeq=0,shareText='',resultLine='',curCode='';
 const val=i=>$(i).value.trim();
 async function render(){
  const seq=++rendSeq,C=evaluate(),V=$('verdict'),slip=$('slip');
@@ -416,7 +436,7 @@ async function render(){
  else if(missing.length){V.className='verdict wait';V.innerHTML=`<b>Design passed</b><span>Add your ${missing.join(', ')} below to get your pass slip.</span>`}
  else{V.className='verdict pass';V.innerHTML=`<b>${warns.length?'Passed with notes':'Passed'}</b><span>${warns.length?`Read the ${warns.length} yellow note${warns.length>1?'s':''}, then s`:'S'}ubmit your pass slip below to your instructor for approval.</span>`}
  const ok=!fails.length&&!missing.length;
- const code=ok?await codeFor():null;if(seq!==rendSeq)return;
+ const code=ok?await codeFor():null;if(seq!==rendSeq)return;curCode=code||'';
  const now=new Date(),pad=x=>String(x).padStart(2,'0'),when=`${pad(now.getDate())}/${pad(now.getMonth()+1)}/${now.getFullYear()} ${pad(now.getHours())}:${pad(now.getMinutes())}`;
  const rows=[['Name',val('sName')],['Student ID',val('sId')],['Course',val('sCourse')],['Instructor',val('sLect')],['File',F.name],['Printer',P.brand+' '+P.name],['Size',M.dims.map(d=>f1(d)).join(' × ')+' mm'],['Filament',`about ${f1(grams(),0)} g ${$('mat').value}`],['Checked',when],['Check code',code||'']];
  if(!ok){slip.className='slip';slip.innerHTML=`<b>No pass slip yet</b><span class="note">${fails.length?'Fix every red Fail first.':'Fill in your details to finish.'}</span>`;setShare(false);return}
@@ -509,10 +529,37 @@ try{$('formLink').value=localStorage.getItem('p3d-form')||''}catch(e){}
 $('formLink').addEventListener('input',e=>{try{localStorage.setItem('p3d-form',e.target.value.trim())}catch(x){}render()});
 $('reset').addEventListener('click',()=>{S={...DEF};saveS();fillS();run()});
 $('gf').addEventListener('click',async e=>{if($('gf').classList.contains('disabled')){e.preventDefault();return}
+ remember(curCode,F?F.name:'');$('stCode').value=curCode;
  if(/entry\./.test($('gf').href))return;
  try{await navigator.clipboard.writeText(resultLine);$('copied').textContent='Your result is copied. In the form, type your name, student ID, course and instructor, then paste into the Result box and press Submit.'}
  catch(x){$('copied').textContent='In the form, type your details and copy this into the Result box: '+resultLine}});
 $('copy').addEventListener('click',async()=>{try{await navigator.clipboard.writeText(shareText);$('copied').textContent='Copied. Paste it into a message, email or your class group to your instructor.'}catch(e){$('copied').textContent='Copy was blocked here. Take a screenshot of the pass slip instead.'}});
+
+/* ---------- Approval status ---------- */
+const subs=()=>{try{return JSON.parse(localStorage.getItem('p3d-subs')||'[]')}catch(e){return[]}};
+function remember(code,file){if(!code)return;const l=subs().filter(x=>x.code!==code);const d=new Date();l.unshift({code,file,when:d.toLocaleDateString()});try{localStorage.setItem('p3d-subs',JSON.stringify(l.slice(0,8)))}catch(e){}showMine()}
+function showMine(){const l=subs();$('mine').innerHTML=l.map(x=>`<li><button type="button" data-c="${esc(x.code)}">${esc(x.code)} · ${esc(x.file)}</button></li>`).join('')}
+function csv(t){const rows=[];let r=[],f='',q=false;for(let i=0;i<t.length;i++){const c=t[i];if(q){if(c==='"'){if(t[i+1]==='"'){f+='"';i++}else q=false}else f+=c}else if(c==='"')q=true;else if(c===','){r.push(f);f=''}else if(c==='\n'||c==='\r'){if(c==='\r'&&t[i+1]==='\n')i++;r.push(f);rows.push(r);r=[];f=''}else f+=c}if(f||r.length){r.push(f);rows.push(r)}return rows}
+async function checkStatus(){
+ const code=$('stCode').value.trim().toUpperCase(),o=$('stOut');
+ const show=(cls,big,small)=>{o.className='stout '+cls;o.innerHTML=`<b>${esc(big)}</b>${small?`<span>${esc(small)}</span>`:''}`};
+ if(!/^PRT-[A-Z0-9]{4}-[A-Z0-9]{4}$/.test(code))return show('wait','Enter your check code','It looks like PRT-ABCD-1234 and is on your pass slip.');
+ if(!STATUS_CSV)return show('wait','Status check is not set up yet','Ask your instructor whether your print was approved.');
+ show('wait','Checking…','');
+ try{const r=await fetch(STATUS_CSV+(STATUS_CSV.includes('?')?'&':'?')+'t='+Date.now(),{cache:'no-store'});if(!r.ok)throw Error(r.status);
+  const rows=csv(await r.text()).filter(x=>(x[0]||'').trim().toUpperCase()===code);
+  const row=rows[rows.length-1];
+  if(!row)return show('wait','Not found yet','If you just submitted, wait 5 minutes and check again. Make sure you pressed Submit in the Google Form.');
+  const st=(row[1]||'').trim(),note=(row[2]||'').trim();
+  if(/^approv/i.test(st))return show('ok','APPROVED TO 3D PRINT',(note?note.replace(/[.!]?$/,'. '):'')+'Bring your file to MakersLab and show this screen.');
+  if(/reject|not|declin/i.test(st))return show('no','NOT APPROVED',note||'Talk to your instructor, change your design and check it again.');
+  show('wait','Waiting for approval',note||'Your instructor has not decided yet. Check again later.')}
+ catch(e){show('no','Could not reach the approval list','Open the MakersLab website link (not the Claude preview) and try again.')}}
+$('stBtn').addEventListener('click',checkStatus);
+$('stCode').addEventListener('keydown',e=>{if(e.key==='Enter')checkStatus()});
+$('mine').addEventListener('click',e=>{const b=e.target.closest('button[data-c]');if(b){$('stCode').value=b.dataset.c;checkStatus()}});
+showMine();
+{const l=subs();if(l.length&&STATUS_CSV){$('stCode').value=l[0].code;checkStatus()}}
 
 initViewer();
 loadFile('example_bracket.stl',sampleSTL());
