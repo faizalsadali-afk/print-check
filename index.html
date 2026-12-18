@@ -88,6 +88,11 @@ form.f .w{grid-column:1/-1}
 .slip.ok{border-top-color:#1d8a4e}
 .slip.ok b{display:inline-block;justify-self:start;border:4px solid #1d8a4e;border-radius:10px;padding:4px 16px;transform:rotate(-4deg);letter-spacing:.06em}
 .slip dl{border-top:2px dashed #d5d9dd;padding-top:12px}
+.ccode{background:#fff4c2;border:3px dashed #c98a00;border-radius:12px;padding:14px 16px;display:grid;gap:6px;justify-items:start;margin:4px 0}
+.ccode span{font-size:14px;font-weight:600;color:#6b4e00}
+.ccode strong{font:800 clamp(24px,7vw,48px)/1.05 Archivo,Inter,sans-serif;letter-spacing:.04em;color:#15181c;white-space:nowrap}
+.ccode button{min-height:40px;padding:8px 14px;font-size:15px;background:#1c1e21;color:#fff}
+.remind{background:#1c1e21;color:#fff;border-radius:12px;padding:12px 16px;font-size:15px}.remind b{color:var(--yel);font-size:20px;letter-spacing:.04em;white-space:nowrap}
 .slip b{font:800 clamp(28px,3.6vw,40px)/1.05 Archivo,Inter,sans-serif;color:var(--mute)}
 .slip.ok b{color:#1d8a4e}
 .share .btn{background:#1c1e21;color:#fff;text-decoration:none}.share button.ghost{background:rgba(255,255,255,.45);color:#1c1e21;border:2px solid #1c1e21}.slip.nt b{font-size:clamp(22px,2.8vw,32px)}
@@ -198,6 +203,7 @@ footer p{max-width:1240px;margin:0 auto;color:#b9c0c7;font-size:14px}
   <div>
    <div class="slip" id="slip"></div>
    <div class="acts"><a class="btn" id="gf" href="#" target="_blank" rel="noopener">Submit to instructor (Google Form)</a><button type="button" class="ghost" id="copy">Copy result</button></div>
+   <p class="remind" id="remind" hidden role="status"></p>
    <p class="note" id="gfNote" hidden>The Google Form is not set up yet. Use Copy result and send it to your instructor.</p>
    <p class="note" id="copied" role="status"></p>
   </div>
@@ -441,7 +447,7 @@ async function render(){
  const rows=[['Name',val('sName')],['Student ID',val('sId')],['Course',val('sCourse')],['Instructor',val('sLect')],['File',F.name],['Printer',P.brand+' '+P.name],['Size',M.dims.map(d=>f1(d)).join(' × ')+' mm'],['Filament',`about ${f1(grams(),0)} g ${$('mat').value}`],['Checked',when],['Check code',code||'']];
  if(!ok){slip.className='slip';slip.innerHTML=`<b>No pass slip yet</b><span class="note">${fails.length?'Fix every red Fail first.':'Fill in your details to finish.'}</span>`;setShare(false);return}
  slip.className='slip ok'+(warns.length?' nt':'');
- slip.innerHTML=`<b>${warns.length?'PASSED WITH NOTES':'PASSED'}</b><span>${C.length-warns.length} of ${C.length} checks passed${warns.length?`, ${warns.length} with notes`:''}. Waiting for instructor approval.</span><dl>${rows.map(([a,b])=>`<dt>${a}</dt><dd>${esc(b)}</dd>`).join('')}</dl>${warns.length?`<span class="note">Notes: ${esc(warns.map(w=>w.label).join(', '))}.</span>`:''}`;
+ slip.innerHTML=`<b>${warns.length?'PASSED WITH NOTES':'PASSED'}</b><span>${C.length-warns.length} of ${C.length} checks passed${warns.length?`, ${warns.length} with notes`:''}. Waiting for instructor approval.</span><div class="ccode"><span>Your check code: save it to check your approval status later</span><strong>${esc(code)}</strong><button type="button" id="ccCopy">Copy code</button></div><dl>${rows.filter(r=>r[0]!=='Check code').map(([a,b])=>`<dt>${a}</dt><dd>${esc(b)}</dd>`).join('')}</dl>${warns.length?`<span class="note">Notes: ${esc(warns.map(w=>w.label).join(', '))}.</span>`:''}`;
  const result=warns.length?'PASSED WITH NOTES':'PASSED';
  shareText=['3D PRINT CHECK: '+result,'','Result: '+result,...rows.map(([a,b])=>`${a}: ${b}`),...(warns.length?['','Notes: '+warns.map(w=>w.label+' ('+w.msg+')').join(' ')]:[])].join('\n');
  const details=[`Size: ${rows[6][1]}`,`Filament: ${rows[7][1]}`,`Checked: ${when}`,`Check code: ${code}`,`Checks: ${C.length-warns.length}/${C.length} passed`,...warns.map(w=>`Note - ${w.label}: ${w.msg}`)].join('\n');
@@ -528,8 +534,9 @@ $('sg').addEventListener('input',e=>{const k=e.target.id.slice(2),v=parseFloat(e
 try{$('formLink').value=localStorage.getItem('p3d-form')||''}catch(e){}
 $('formLink').addEventListener('input',e=>{try{localStorage.setItem('p3d-form',e.target.value.trim())}catch(x){}render()});
 $('reset').addEventListener('click',()=>{S={...DEF};saveS();fillS();run()});
+$('slip').addEventListener('click',async e=>{if(e.target.id!=='ccCopy')return;try{await navigator.clipboard.writeText(curCode);e.target.textContent='Copied'}catch(x){e.target.textContent='Copy blocked: write it down'}setTimeout(()=>{e.target.textContent='Copy code'},2500)});
 $('gf').addEventListener('click',async e=>{if($('gf').classList.contains('disabled')){e.preventDefault();return}
- remember(curCode,F?F.name:'');$('stCode').value=curCode;
+ remember(curCode,F?F.name:'');$('stCode').value=curCode;$('remind').hidden=false;$('remind').innerHTML=`Submitted? Save your check code <b>${esc(curCode)}</b>. Screenshot it or write it down. You need it to check your approval below.`;
  if(/entry\./.test($('gf').href))return;
  try{await navigator.clipboard.writeText(resultLine);$('copied').textContent='Your result is copied. In the form, type your name, student ID, course and instructor, then paste into the Result box and press Submit.'}
  catch(x){$('copied').textContent='In the form, type your details and copy this into the Result box: '+resultLine}});
