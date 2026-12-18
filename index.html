@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>3D print readiness check</title>
-<meta name="claude:search" content="A MakersLab pre-print checker for student 3D models. Students drop an STL, 3MF or OBJ file; the page checks size, watertight mesh, wall thickness, overhangs, bed contact and filament use, and shows problem areas in a 3D preview. When every check passes it gives a green pass slip the student copies or sends by WhatsApp to their instructor as permission to use the lab's Bambu Lab A1, A1 mini or Elegoo OrangeStorm Giga printers.">
+<meta name="claude:search" content="A MakersLab pre-print checker for student 3D models. Students drop an STL, 3MF or OBJ file; the page checks size, watertight mesh, wall thickness, overhangs, bed contact and filament use, and shows problem areas in a 3D preview. When no check fails it gives a pass slip the student copies or submits to their instructor through a Google Form for approval to use the lab's Bambu Lab A1, A1 mini or Elegoo OrangeStorm Giga printers.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Archivo:wght@600;800&family=Arimo&family=Inter:wght@400;600&display=swap" rel="stylesheet">
 <style>
@@ -90,6 +90,8 @@ form.f .w{grid-column:1/-1}
 .slip dl{border-top:2px dashed #d5d9dd;padding-top:12px}
 .slip b{font:800 clamp(28px,3.6vw,40px)/1.05 Archivo,Inter,sans-serif;color:var(--mute)}
 .slip.ok b{color:#1d8a4e}
+.share .btn{background:#1c1e21;color:#fff;text-decoration:none}.share button.ghost{background:rgba(255,255,255,.45);color:#1c1e21;border:2px solid #1c1e21}.slip.nt b{font-size:clamp(22px,2.8vw,32px)}
+.slip.nt{border-top-color:#c98a00}.slip.nt b{color:#9a6a00;border-color:#c98a00}
 .slip dl{display:grid;grid-template-columns:auto minmax(0,1fr);gap:4px 14px;margin:0}
 .slip dt{color:var(--mute);font-size:14px}.slip dd{margin:0;font-weight:600;overflow-wrap:anywhere}
 .acts{display:flex;flex-wrap:wrap;gap:10px;margin-top:14px}
@@ -102,6 +104,7 @@ pre{background:var(--bg);border:1px solid var(--line);border-radius:10px;padding
 details.set{max-width:1240px;margin:0 auto}
 details.set summary{cursor:pointer;font:800 22px Archivo,Inter,sans-serif;min-height:44px;display:flex;align-items:center}
 .sg{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:12px;margin:14px 0}
+.fl{display:grid;gap:4px;font-size:14px;color:var(--mute);margin:6px 0 4px}
 .sg label{display:grid;gap:4px;font-size:14px;color:var(--mute)}
 .note{color:var(--mute);font-size:14px}
 footer{background:var(--chamber);border-top:6px solid var(--yel)}
@@ -124,7 +127,7 @@ footer p{max-width:1240px;margin:0 auto;color:#b9c0c7;font-size:14px}
  <div class="wrap hg">
   <div>
    <h1>3D PRINT READINESS CHECK</h1>
-   <p>Check your design before you print. If every check passes, send the pass slip to your instructor and you may use the MakersLab 3D printers.</p>
+   <p>Check your design before you print. If no check fails, submit your pass slip to your instructor for approval to use the MakersLab 3D printers.</p>
    <div class="bar">
    <label>Printer<select id="printer"></select></label>
    <label>Units in your file<select id="units"><option value="1">Millimetres</option><option value="10">Centimetres</option><option value="25.4">Inches</option><option value="1000">Metres</option></select></label>
@@ -176,7 +179,7 @@ footer p{max-width:1240px;margin:0 auto;color:#b9c0c7;font-size:14px}
  <div class="sub">
   <div>
    <h2>Share your result</h2>
-   <p class="note">Fill in your details. When every check passes, you get a pass slip to send to your instructor. It shows you may use the 3D printer for this design.</p>
+   <p class="note">Fill in your details. When no check fails (green Pass or yellow Note), you get a pass slip. Submit it to your instructor through the Google Form for approval before you print.</p>
    <form class="f" id="who">
     <label class="w">Full name<input type="text" id="sName" autocomplete="name"></label>
     <label>Student ID<input type="text" id="sId"></label>
@@ -186,7 +189,8 @@ footer p{max-width:1240px;margin:0 auto;color:#b9c0c7;font-size:14px}
   </div>
   <div>
    <div class="slip" id="slip"></div>
-   <div class="acts"><button type="button" id="copy">Copy result</button><a class="btn ghost" id="wa" href="https://wa.me/" target="_blank" rel="noopener">Send by WhatsApp</a></div>
+   <div class="acts"><a class="btn" id="gf" href="#" target="_blank" rel="noopener">Submit to instructor (Google Form)</a><button type="button" class="ghost" id="copy">Copy result</button></div>
+   <p class="note" id="gfNote" hidden>The Google Form is not set up yet. Use Copy result and send it to your instructor.</p>
    <p class="note" id="copied" role="status"></p>
   </div>
  </div>
@@ -197,6 +201,8 @@ footer p{max-width:1240px;margin:0 auto;color:#b9c0c7;font-size:14px}
   <summary>Lab rules (for instructors)</summary>
   <p class="note">These limits drive every check. They are saved in this browser only. To change them for all students, edit the DEF values near the end of this page's file and re-host it.</p>
   <div class="sg" id="sg"></div>
+  <label class="fl">Google Form pre-filled link (for testing in this browser)<input type="text" id="formLink" placeholder="https://docs.google.com/forms/d/e/…/viewform?usp=pp_url&amp;entry…"></label>
+  <p class="note">Make a Google Form with short-answer questions Name, Student ID, Course, Instructor and Result (File, Printer and Details are optional; without them, those facts go into Result). Choose “Get pre-filled link”, type these exact words as the answers: NAME, STUDENTID, COURSE, INSTRUCTOR, RESULT (and FILE, PRINTER, DETAILS if you added them), then copy the link and paste it above. To switch it on for every student, put the same link in FORM_LINK near the end of this page’s file.</p>
   <button type="button" class="ghost" id="reset">Restore lab defaults</button>
  </details>
 </section>
@@ -218,6 +224,9 @@ const PRINTERS=[
  {id:'mini',brand:'Bambu Lab',name:'A1 mini',x:180,y:180,z:180},
  {id:'giga',brand:'Elegoo',name:'OrangeStorm Giga',x:800,y:800,z:1000}];
 const DENS={PLA:1.24,PETG:1.27,TPU:1.21,ABS:1.04};
+/* Google Form: paste the form's pre-filled link here (see the instructor notes at the bottom of the page). */
+const FORM_LINK='https://docs.google.com/forms/d/e/1FAIpQLSfz7CyjP8kFoSS6j4yVUdjpb4IOJ2sqBtVhbjTe2Rk516Y04w/viewform?usp=pp_url';
+function formURL(){let l=FORM_LINK;try{l=localStorage.getItem('p3d-form')||l}catch(e){}try{const u=new URL(l);return /docs\.google\.com|forms\.gle/.test(u.host)?u:null}catch(e){return null}}
 const DEF={minWall:0.8,ovAngle:45,ovArea:100,thinFail:2,minBase:30,minSize:5,margin:2,maxMB:50,maxTris:1000000,maxGrams:150,infill:15};
 const SETF=[['minWall','Minimum wall thickness (mm)',0.1],['ovAngle','Overhang angle from vertical (°)',1],['ovArea','Overhang area before supports needed (mm²)',1],['thinFail','Thin area that fails the check (%)',0.1],['minBase','Minimum bed contact area (mm²)',1],['minSize','Smallest allowed model size (mm)',0.5],['margin','Clearance kept from bed edges (mm)',1],['maxMB','Largest file (MB)',1],['maxTris','Most triangles allowed',1000],['maxGrams','Filament limit per print (g)',1],['infill','Infill used for the estimate (%)',1]];
 let S={...DEF};
@@ -392,29 +401,38 @@ const grams=()=>{const sh=Math.min(M.vol,M.area*0.9);return(sh+(M.vol-sh)*S.infi
 const fields=[['sName','Name'],['sId','Student ID'],['sCourse','Course'],['sLect','Instructor']];
 async function sha(buf){try{return[...new Uint8Array(await crypto.subtle.digest('SHA-256',buf))].map(b=>b.toString(16).padStart(2,'0')).join('')}catch(e){let h=2166136261;const u=new Uint8Array(buf);for(let i=0;i<u.length;i++)h=Math.imul(h^u[i],16777619);return(h>>>0).toString(16).padStart(8,'0')}}
 async function codeFor(){const s=await sha(new TextEncoder().encode([F.sha,$('printer').value,$('units').value,$('mat').value,'ready'].join('|')));const A='ABCDEFGHJKLMNPQRSTUVWXYZ23456789';let c='';for(let i=0;i<8;i++)c+=A[parseInt(s.slice(i*2,i*2+2),16)%32];return'PRT-'+c.slice(0,4)+'-'+c.slice(4)}
-let rendSeq=0,shareText='';
+let rendSeq=0,shareText='',resultLine='';
 const val=i=>$(i).value.trim();
 async function render(){
  const seq=++rendSeq,C=evaluate(),V=$('verdict'),slip=$('slip');
- const setShare=on=>{$('copy').disabled=!on;$('wa').classList.toggle('disabled',!on);$('wa').setAttribute('aria-disabled',String(!on))};
+ const setShare=on=>{$('copy').disabled=!on;const g=on&&formURL();$('gf').classList.toggle('disabled',!g);$('gf').setAttribute('aria-disabled',String(!g));$('gfNote').hidden=!on||!!formURL()};
  if(!M){slip.className='slip';slip.innerHTML='<b>No pass slip yet</b><span class="note">Load your model above.</span>';setShare(false);return}
  const P=PRINTERS.find(p=>p.id===$('printer').value);
  $('stats').innerHTML=[['Size (mm)',M.dims.map(d=>f1(d)).join(' × ')],['Volume',f1(M.vol/1000,1)+' cm³'],['Filament, about',f1(grams(),0)+' g'],['Triangles',M.n.toLocaleString()]].map(([a,b])=>`<div><dt>${a}</dt><dd>${esc(b)}</dd></div>`).join('');
- $('checks').innerHTML=C.map(c=>`<li><span class="tag ${c.st}">${{pass:'Pass',warn:'Fix',fail:'Fail'}[c.st]}</span><div><strong>${esc(c.label)}</strong><small>${esc(c.msg)}</small></div></li>`).join('');
- const fails=C.filter(c=>c.st!=='pass'),warns=[];
+ $('checks').innerHTML=C.map(c=>`<li><span class="tag ${c.st}">${{pass:'Pass',warn:'Note',fail:'Fail'}[c.st]}</span><div><strong>${esc(c.label)}</strong><small>${esc(c.msg)}</small></div></li>`).join('');
+ const fails=C.filter(c=>c.st==='fail'),warns=C.filter(c=>c.st==='warn');
  const missing=fields.filter(([i])=>!val(i)).map(([,l])=>l.toLowerCase());
  if(fails.length){V.className='verdict fail';V.innerHTML=`<b>Not passed</b><span>${fails.length} check${fails.length>1?'s need':' needs'} fixing. Change your design and check it again.</span>`}
  else if(missing.length){V.className='verdict wait';V.innerHTML=`<b>Design passed</b><span>Add your ${missing.join(', ')} below to get your pass slip.</span>`}
- else{V.className='verdict pass';V.innerHTML=`<b>Passed: allowed to print</b><span>Send your pass slip below to your instructor.</span>`}
+ else{V.className='verdict pass';V.innerHTML=`<b>${warns.length?'Passed with notes':'Passed'}</b><span>${warns.length?`Read the ${warns.length} yellow note${warns.length>1?'s':''}, then s`:'S'}ubmit your pass slip below to your instructor for approval.</span>`}
  const ok=!fails.length&&!missing.length;
  const code=ok?await codeFor():null;if(seq!==rendSeq)return;
  const now=new Date(),pad=x=>String(x).padStart(2,'0'),when=`${pad(now.getDate())}/${pad(now.getMonth()+1)}/${now.getFullYear()} ${pad(now.getHours())}:${pad(now.getMinutes())}`;
  const rows=[['Name',val('sName')],['Student ID',val('sId')],['Course',val('sCourse')],['Instructor',val('sLect')],['File',F.name],['Printer',P.brand+' '+P.name],['Size',M.dims.map(d=>f1(d)).join(' × ')+' mm'],['Filament',`about ${f1(grams(),0)} g ${$('mat').value}`],['Checked',when],['Check code',code||'']];
- if(!ok){slip.className='slip';slip.innerHTML=`<b>No pass slip yet</b><span class="note">${fails.length?'Your design must pass every check first.':'Fill in your details to finish.'}</span>`;setShare(false);return}
- slip.className='slip ok';
- slip.innerHTML=`<b>PASSED</b><span>Approved for 3D printing: all ${C.length} checks passed.</span><dl>${rows.map(([a,b])=>`<dt>${a}</dt><dd>${esc(b)}</dd>`).join('')}</dl>${warns.length?`<span class="note">Print tips: ${esc(warns.map(w=>w.label).join(', '))}. See the notes above.</span>`:''}`;
- shareText=['3D PRINT CHECK: PASSED','Approved for 3D printing. All '+C.length+' checks passed.','',...rows.map(([a,b])=>`${a}: ${b}`),...(warns.length?['','Print tips: '+warns.map(w=>w.label+' ('+w.msg+')').join(' ')]:[])].join('\n');
- $('wa').href='https://wa.me/?text='+encodeURIComponent(shareText);setShare(true);
+ if(!ok){slip.className='slip';slip.innerHTML=`<b>No pass slip yet</b><span class="note">${fails.length?'Fix every red Fail first.':'Fill in your details to finish.'}</span>`;setShare(false);return}
+ slip.className='slip ok'+(warns.length?' nt':'');
+ slip.innerHTML=`<b>${warns.length?'PASSED WITH NOTES':'PASSED'}</b><span>${C.length-warns.length} of ${C.length} checks passed${warns.length?`, ${warns.length} with notes`:''}. Waiting for instructor approval.</span><dl>${rows.map(([a,b])=>`<dt>${a}</dt><dd>${esc(b)}</dd>`).join('')}</dl>${warns.length?`<span class="note">Notes: ${esc(warns.map(w=>w.label).join(', '))}.</span>`:''}`;
+ const result=warns.length?'PASSED WITH NOTES':'PASSED';
+ shareText=['3D PRINT CHECK: '+result,'','Result: '+result,...rows.map(([a,b])=>`${a}: ${b}`),...(warns.length?['','Notes: '+warns.map(w=>w.label+' ('+w.msg+')').join(' ')]:[])].join('\n');
+ const details=[`Size: ${rows[6][1]}`,`Filament: ${rows[7][1]}`,`Checked: ${when}`,`Check code: ${code}`,`Checks: ${C.length-warns.length}/${C.length} passed`,...warns.map(w=>`Note - ${w.label}: ${w.msg}`)].join('\n');
+ resultLine=[result,'File: '+F.name,'Printer: '+rows[5][1],`Size: ${rows[6][1]}`,`Filament: ${rows[7][1]}`,`Code: ${code}`,`Checked: ${when}`,...warns.map(w=>'Note: '+w.label)].join(' | ');
+ const u=formURL();
+ if(u){const vals={NAME:val('sName'),STUDENTID:val('sId'),COURSE:val('sCourse'),INSTRUCTOR:val('sLect'),FILE:F.name,PRINTER:rows[5][1],RESULT:result,DETAILS:details.slice(0,1400)};
+  const keys=[...u.searchParams.values()].map(v=>v.trim().toUpperCase());
+  if(!keys.includes('DETAILS'))vals.RESULT=[result,keys.includes('FILE')?'':'File: '+F.name,keys.includes('PRINTER')?'':'Printer: '+rows[5][1],`Size: ${rows[6][1]}`,`Filament: ${rows[7][1]}`,`Code: ${code}`,`Checked: ${when}`,...warns.map(w=>'Note: '+w.label)].filter(Boolean).join(' | ');
+  for(const[k,v]of[...u.searchParams])if(vals[v.trim().toUpperCase()]!==undefined)u.searchParams.set(k,vals[v.trim().toUpperCase()]);
+  $('gf').href=u.toString()}
+ setShare(true);
 }
 
 /* ---------- Viewer ---------- */
@@ -487,8 +505,14 @@ $('mat').addEventListener('change',render);
 document.addEventListener('input',e=>{if(e.target.closest('#who'))render()});
 let deb;
 $('sg').addEventListener('input',e=>{const k=e.target.id.slice(2),v=parseFloat(e.target.value);if(!(v>=0))return;S[k]=v;saveS();clearTimeout(deb);deb=setTimeout(()=>['minWall','ovAngle'].includes(k)?run():render(),400)});
+try{$('formLink').value=localStorage.getItem('p3d-form')||''}catch(e){}
+$('formLink').addEventListener('input',e=>{try{localStorage.setItem('p3d-form',e.target.value.trim())}catch(x){}render()});
 $('reset').addEventListener('click',()=>{S={...DEF};saveS();fillS();run()});
-$('copy').addEventListener('click',async()=>{try{await navigator.clipboard.writeText(shareText);$('copied').textContent='Copied. Paste it into a message, email or your class group to your instructor.'}catch(e){$('copied').textContent='Copy was blocked here. Use Send by WhatsApp, or take a screenshot of the pass slip.'}});
+$('gf').addEventListener('click',async e=>{if($('gf').classList.contains('disabled')){e.preventDefault();return}
+ if(/entry\./.test($('gf').href))return;
+ try{await navigator.clipboard.writeText(resultLine);$('copied').textContent='Your result is copied. In the form, type your name, student ID, course and instructor, then paste into the Result box and press Submit.'}
+ catch(x){$('copied').textContent='In the form, type your details and copy this into the Result box: '+resultLine}});
+$('copy').addEventListener('click',async()=>{try{await navigator.clipboard.writeText(shareText);$('copied').textContent='Copied. Paste it into a message, email or your class group to your instructor.'}catch(e){$('copied').textContent='Copy was blocked here. Take a screenshot of the pass slip instead.'}});
 
 initViewer();
 loadFile('example_bracket.stl',sampleSTL());
