@@ -14,7 +14,7 @@
 html{scroll-padding-top:72px}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
 h1,h2,h3{font-family:Archivo,Inter,sans-serif;line-height:1.05;margin:0}
-h1{font-size:clamp(34px,5.4vw,64px);font-weight:800;letter-spacing:.01em;line-height:.98;max-width:12ch}
+h1{font-size:clamp(19px,5.3vw,68px);font-weight:800;letter-spacing:.01em;line-height:1;white-space:nowrap}
 h2{font-size:clamp(24px,2.6vw,32px);font-weight:800;margin-bottom:14px}
 h3{font-size:18px;font-weight:600}
 .band{padding-block:clamp(24px,3.5vw,52px);padding-left:max(5vw,16px,env(safe-area-inset-left,0px));padding-right:max(5vw,16px,env(safe-area-inset-right,0px))}
@@ -25,8 +25,8 @@ h3{font-size:18px;font-weight:600}
 .brand .fk{height:clamp(44px,7.6vw,92px);width:auto;max-width:64%;flex:0 1 auto}
 header.band{background:var(--chamber);color:#f3f4f6;padding-bottom:24px;background-image:repeating-linear-gradient(0deg,rgba(255,255,255,.035) 0 2px,transparent 2px 9px)}
 .hero{border-top:6px solid var(--yel)}
-.hg{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,.75fr);gap:24px;align-items:end}
-.hero-art{width:100%;max-height:330px;display:block}
+.hg{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,.75fr);gap:24px;align-items:start}
+.hero-art{width:100%;max-height:250px;display:block;margin-top:-30px}
 @media(max-width:700px){.hg{grid-template-columns:minmax(0,1fr)}.hero-art{max-height:190px;order:-1}}
 @media(max-width:520px){.hero-art{display:none}}
 header h1{color:#fff}
@@ -112,6 +112,7 @@ details.set summary{cursor:pointer;font:800 22px Archivo,Inter,sans-serif;min-he
 .fl{display:grid;gap:4px;font-size:14px;color:var(--mute);margin:6px 0 4px}
 .sg label{display:grid;gap:4px;font-size:14px;color:var(--mute)}
 .note{color:var(--mute);font-size:14px}
+.allc summary{cursor:pointer;font-weight:600;min-height:44px;display:flex;align-items:center;color:var(--mute)}
 .strow{display:flex;flex-wrap:wrap;gap:10px;margin:14px 0}.strow input{flex:1 1 220px;max-width:340px;text-transform:uppercase;font-weight:600;letter-spacing:.04em}
 .stout:empty{display:none}.stout{border-radius:14px;padding:18px 20px;background:var(--card);display:grid;gap:4px}
 .stout b{font:800 clamp(24px,3.4vw,40px)/1.05 Archivo,Inter,sans-serif}
@@ -150,9 +151,9 @@ footer p{max-width:1240px;margin:0 auto;color:#b9c0c7;font-size:14px}
 <text x="228" y="113" fill="#019695" font-family="Poppins,Arial,sans-serif" font-size="12.4" textLength="375" lengthAdjust="spacingAndGlyphs">Fakulti Teknologi Kejuruteraan Mekanikal dan Automotif</text>
 </svg></div></div>
 <header class="band hero">
+ <div class="wrap"><h1>3D PRINT READINESS CHECK</h1></div>
  <div class="wrap hg">
   <div>
-   <h1>3D PRINT READINESS CHECK</h1>
    <p>Check your design before you print. If no check fails, submit your pass slip to your instructor for approval to use the MakersLab 3D printers.</p>
    <div class="bar">
    <label>Printer<select id="printer"></select></label>
@@ -197,6 +198,7 @@ footer p{max-width:1240px;margin:0 auto;color:#b9c0c7;font-size:14px}
    <div class="verdict" id="verdict"><b>No model yet</b><span>Choose a file or drop it on the print bed.</span></div>
    <dl class="stats" id="stats"></dl>
    <ul class="checks" id="checks"></ul>
+   <details class="allc" id="allc" hidden><summary>See all checks</summary><ul class="checks" id="allList"></ul></details>
   </div>
  </div>
 </section>
@@ -448,12 +450,15 @@ async function render(){
  if(!M){slip.className='slip';slip.innerHTML='<b>No pass slip yet</b><span class="note">Load your model above.</span>';setShare(false);return}
  const P=PRINTERS.find(p=>p.id===$('printer').value);
  $('stats').innerHTML=[['Size (mm)',M.dims.map(d=>f1(d)).join(' × ')],['Volume',f1(M.vol/1000,1)+' cm³'],['Filament, about',f1(grams(),0)+' g'],['Triangles',M.n.toLocaleString()]].map(([a,b])=>`<div><dt>${a}</dt><dd>${esc(b)}</dd></div>`).join('');
- $('checks').innerHTML=C.map(c=>`<li><span class="tag ${c.st}">${{pass:'Pass',warn:'Note',fail:'Fail'}[c.st]}</span><div><strong>${esc(c.label)}</strong><small>${esc(c.msg)}</small></div></li>`).join('');
+ const li=c=>`<li><span class="tag ${c.st}">${{pass:'Pass',warn:'Note',fail:'Fail'}[c.st]}</span><div><strong>${esc(c.label)}</strong><small>${esc(c.msg)}</small></div></li>`;
+ const fl=C.filter(c=>c.st==='fail');
+ $('checks').innerHTML=fl.length?fl.map(li).join(''):`<li class="allok"><span class="tag pass">Pass</span><div><strong>All ${C.length} checks passed</strong><small>No problems found in your design.</small></div></li>`;
+ $('allList').innerHTML=C.map(li).join('');$('allc').querySelector('summary').textContent=`See all ${C.length} checks`;$('allc').hidden=false;
  const fails=C.filter(c=>c.st==='fail'),warns=C.filter(c=>c.st==='warn');
- const missing=fields.filter(([i])=>!val(i)).map(([,l])=>l.toLowerCase());
+ const missing=fields.filter(([i])=>!val(i)).map(([,l])=>l==='Student ID'?'student ID':l.toLowerCase());
  if(fails.length){V.className='verdict fail';V.innerHTML=`<b>Not passed</b><span>${fails.length} check${fails.length>1?'s need':' needs'} fixing. Change your design and check it again.</span>`}
  else if(missing.length){V.className='verdict wait';V.innerHTML=`<b>Design passed</b><span>Add your ${missing.join(', ')} below to get your pass slip.</span>`}
- else{V.className='verdict pass';V.innerHTML=`<b>${warns.length?'Passed with notes':'Passed'}</b><span>${warns.length?`Read the ${warns.length} yellow note${warns.length>1?'s':''}, then s`:'S'}ubmit your pass slip below to your instructor for approval.</span>`}
+ else{V.className='verdict pass';V.innerHTML=`<b>${warns.length?'Passed with notes':'Passed'}</b><span>No check failed${warns.length?`, with ${warns.length} printing tip${warns.length>1?'s':''} on your pass slip`:''}. Submit your pass slip below to your instructor for approval.</span>`}
  const ok=!fails.length&&!missing.length;
  const code=ok?await codeFor():null;if(seq!==rendSeq)return;curCode=code||'';
  const now=new Date(),pad=x=>String(x).padStart(2,'0'),when=`${pad(now.getDate())}/${pad(now.getMonth()+1)}/${now.getFullYear()} ${pad(now.getHours())}:${pad(now.getMinutes())}`;
@@ -517,7 +522,7 @@ function frame(){
 const say=(t,p)=>{$('verdict').className='verdict';$('verdict').innerHTML=`<b>Checking…</b><span>${esc(t)} (${p}%)</span>`};
 async function loadFile(name,buf){
  const ext=(name.split('.').pop()||'').toLowerCase(),id=++runId;
- $('fname').textContent=name;$('vpmsg').textContent='';$('checks').innerHTML='';$('stats').innerHTML='';M=null;
+ $('fname').textContent=name;$('vpmsg').textContent='';$('checks').innerHTML='';$('allc').hidden=true;$('stats').innerHTML='';M=null;
  try{
   if(!['stl','3mf','obj'].includes(ext))throw Error('Only STL, 3MF and OBJ files can be checked. Export your design in one of these formats.');
   say('Reading the file',2);await tick();
