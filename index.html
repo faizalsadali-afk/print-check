@@ -246,7 +246,7 @@ footer p{max-width:1240px;margin:0 auto;color:#b9c0c7;font-size:14px}
  </details>
 </section>
 
-<footer class="band"><p>Your file never leaves your computer: all checks run inside your browser. Always review the sliced preview in your slicer (Bambu Studio or OrcaSlicer) before printing; the filament figure is an estimate without supports.</p></footer>
+<footer class="band"><p>Your file never leaves your computer: all checks run inside your browser. When you submit to your instructor, only a picture of the 3D preview is sent with your form so they can see your design. Always review the sliced preview in your slicer (Bambu Studio or OrcaSlicer) before printing; the filament figure is an estimate without supports.</p></footer>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
@@ -268,6 +268,8 @@ const FORM_LINK='https://docs.google.com/forms/d/e/1FAIpQLSfz7CyjP8kFoSS6j4yVUdj
 function formURL(){let l=FORM_LINK;try{l=localStorage.getItem('p3d-form')||l}catch(e){}try{const u=new URL(l);return /docs\.google\.com|forms\.gle/.test(u.host)?u:null}catch(e){return null}}
 /* Approval list: the "Publish to web" CSV link of the Status tab (code, status, comment). */
 const STATUS_CSV='https://docs.google.com/spreadsheets/d/e/2PACX-1vSKmUc4f9oj1Pkg9hoPryHbOqxBtN3Y1rYAmsRi6MGSs917630SYNCH-YAwbDIlwjIOaUFQ374XDSLl/pub?gid=913216992&single=true&output=csv';
+/* Design picture: a snapshot of the 3D preview goes to the lecturer approval script when the student submits. */
+const PIC_URL='https://script.google.com/macros/s/AKfycbztmwVZUoyYooEZ7TljS4BOVMa0jLF4UHOtG6gm6aijnQ1nGjppqe9JhzFaNC1hCwYDMQ/exec';
 const DEF={minWall:0.8,ovAngle:45,ovArea:100,thinFail:2,minBase:30,minSize:5,margin:2,maxMB:50,maxTris:1000000,maxGrams:150,infill:15};
 const SETF=[['minWall','Minimum wall thickness (mm)',0.1],['ovAngle','Overhang angle from vertical (°)',1],['ovArea','Overhang area before supports needed (mm²)',1],['thinFail','Thin area that fails the check (%)',0.1],['minBase','Minimum bed contact area (mm²)',1],['minSize','Smallest allowed model size (mm)',0.5],['margin','Clearance kept from bed edges (mm)',1],['maxMB','Largest file (MB)',1],['maxTris','Most triangles allowed',1000],['maxGrams','Filament limit per print (g)',1],['infill','Infill used for the estimate (%)',1]];
 let S={...DEF};
@@ -482,6 +484,17 @@ async function render(){
 /* ---------- Viewer ---------- */
 let R=null,scene,cam,ctl,mesh=null,bed=null;
 const draw=()=>{if(R)R.render(scene,cam)};
+function snapshot(){
+ if(!R||!mesh)return null;
+ R.render(scene,cam);const src=R.domElement;if(!src.width||!src.height)return null;
+ const w=Math.min(800,src.width),h=Math.round(src.height*w/src.width),c=document.createElement('canvas');c.width=w;c.height=h;
+ c.getContext('2d').drawImage(src,0,0,w,h);
+ try{return c.toDataURL('image/jpeg',0.82)}catch(e){return null}}
+const picSent=new Set();
+function sendPicture(code){
+ if(!PIC_URL||!code||picSent.has(code))return;
+ const image=snapshot();if(!image)return;picSent.add(code);
+ fetch(PIC_URL,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({action:'savePicture',code,image})}).catch(()=>picSent.delete(code))}
 function initViewer(){
  if(!window.THREE){$('vpmsg').textContent='The 3D preview could not load, but every check still works.';return}
  R=new THREE.WebGLRenderer({canvas:$('cv'),antialias:true});R.setPixelRatio(Math.min(devicePixelRatio||1,2));
@@ -554,6 +567,7 @@ $('formLink').addEventListener('input',e=>{try{localStorage.setItem('p3d-form',e
 $('reset').addEventListener('click',()=>{S={...DEF};saveS();fillS();run()});
 $('slip').addEventListener('click',async e=>{if(e.target.id!=='ccCopy')return;try{await navigator.clipboard.writeText(curCode);e.target.textContent='Copied'}catch(x){e.target.textContent='Copy blocked: write it down'}setTimeout(()=>{e.target.textContent='Copy code'},2500)});
 $('gf').addEventListener('click',async e=>{if($('gf').classList.contains('disabled')){e.preventDefault();return}
+ sendPicture(curCode);
  remember(curCode,F?F.name:'');$('stCode').value=curCode;$('remind').hidden=false;$('remind').innerHTML=`Submitted? Save your check code <b>${esc(curCode)}</b>. Screenshot it or write it down. You need it to check your approval below.`;
  if(/entry\./.test($('gf').href))return;
  try{await navigator.clipboard.writeText(resultLine);$('copied').textContent='Your result is copied. In the form, type your name, student ID, course and instructor, then paste into the Result box and press Submit.'}
