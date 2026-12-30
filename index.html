@@ -518,7 +518,7 @@ const picSent=new Set();
 function sendPicture(code){
  if(!PIC_URL||!code||picSent.has(code))return;
  const image=snapshot();if(!image)return;picSent.add(code);
- fetch(PIC_URL,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({action:'savePicture',code,image})}).catch(()=>picSent.delete(code))}
+ fetch(PIC_URL,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({action:'savePicture',code,image,result:resultLine})}).catch(()=>picSent.delete(code))}
 function initViewer(){
  if(!window.THREE){$('vpmsg').textContent='The 3D preview could not load, but every check still works.';return}
  R=new THREE.WebGLRenderer({canvas:$('cv'),antialias:true});R.setPixelRatio(Math.min(devicePixelRatio||1,2));
