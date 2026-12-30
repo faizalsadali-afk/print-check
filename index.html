@@ -233,7 +233,7 @@ footer p{max-width:1240px;margin:0 auto;color:#b9c0c7;font-size:14px}
 <section class="band" id="approval">
  <div class="wrap">
   <h2>Approval status</h2>
-  <p class="note">Your result appears here after your lecturer reviews your submission. Enter your check code to see it. New decisions can take up to 5 minutes to appear.</p>
+  <p class="note">Your result appears here after your lecturer reviews your submission. Enter your check code to see it.</p>
   <div class="strow"><input type="text" id="stCode" placeholder="PRT-XXXX-XXXX" aria-label="Check code" autocapitalize="characters"><button type="button" id="stBtn">Check status</button></div>
   <div class="stout" id="stOut" role="status"></div>
   <ul class="mine" id="mine"></ul>
@@ -645,13 +645,12 @@ async function checkStatus(){
  const code=$('stCode').value.trim().toUpperCase(),o=$('stOut');
  const show=(cls,big,small)=>{o.className='stout '+cls;o.innerHTML=`<b>${esc(big)}</b>${small?`<span>${esc(small)}</span>`:''}`};
  if(!/^PRT-[A-Z0-9]{4}-[A-Z0-9]{4}$/.test(code))return show('wait','Enter your check code','It looks like PRT-ABCD-1234 and is on your pass slip.');
- if(!STATUS_CSV)return show('wait','Status check is not set up yet','Ask your lecturer whether your print was approved.');
+ if(!PIC_URL)return show('wait','Status check is not set up yet','Ask your lecturer whether your print was approved.');
  show('wait','Checking…','');
- try{const r=await fetch(STATUS_CSV+(STATUS_CSV.includes('?')?'&':'?')+'t='+Date.now(),{cache:'no-store'});if(!r.ok)throw Error(r.status);
-  const rows=csv(await r.text()).filter(x=>(x[0]||'').trim().toUpperCase()===code);
-  const row=rows[rows.length-1];
-  if(!row)return show('wait','Not found yet','If you just submitted, wait 5 minutes and check again. Make sure you pressed Submit in the Google Form.');
-  const st=(row[1]||'').trim(),note=(row[2]||'').trim();
+ try{const r=await fetch(PIC_URL+'?action=status&code='+encodeURIComponent(code)+'&t='+Date.now(),{cache:'no-store'});if(!r.ok)throw Error(r.status);
+  const d=await r.json();if(!d.ok)throw Error(d.error);
+  if(!d.found)return show('wait','Not found yet','If you just submitted, wait a minute and check again. Make sure you pressed Submit in the Google Form.');
+  const st=d.status||'',note=d.comment||'';
   if(/^approv/i.test(st))return show('ok','PASS',(note?note.replace(/[.!]?$/,'. '):'')+'Approved to 3D print. Bring your file to MakersLab and show this screen.');
   if(/reject|not|declin/i.test(st))return show('no','FAILED',(note?note.replace(/[.!]?$/,'. '):'')+'Not approved. Talk to your lecturer, change your design and submit it again.');
   show('wait','Waiting for approval',note||'Your lecturer has not decided yet. Check again later.')}
@@ -660,7 +659,7 @@ $('stBtn').addEventListener('click',checkStatus);
 $('stCode').addEventListener('keydown',e=>{if(e.key==='Enter')checkStatus()});
 $('mine').addEventListener('click',e=>{const b=e.target.closest('button[data-c]');if(b){$('stCode').value=b.dataset.c;checkStatus()}});
 showMine();
-{const l=subs();if(l.length&&STATUS_CSV){$('stCode').value=l[0].code;checkStatus()}}
+{const l=subs();if(l.length&&PIC_URL){$('stCode').value=l[0].code;checkStatus()}}
 
 initViewer();
 loadFile('example_bracket.stl',sampleSTL());
