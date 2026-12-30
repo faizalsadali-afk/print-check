@@ -263,7 +263,7 @@ footer p{max-width:1240px;margin:0 auto;color:#b9c0c7;font-size:14px}
  </details>
 </section>
 
-<footer class="band"><p>Your file never leaves your computer: all checks run inside your browser. When you submit to your lecturer, only a picture of the 3D preview is sent with your form so they can see your design. Always review the sliced preview in your slicer (Bambu Studio or OrcaSlicer) before printing; the filament figure is an estimate without supports.</p></footer>
+<footer class="band"><p>Your file never leaves your computer: all checks run inside your browser. When you submit to your lecturer, a picture and a 3D copy of your model are sent with your form so they can see your design. Always review the sliced preview in your slicer (Bambu Studio or OrcaSlicer) before printing; the filament figure is an estimate without supports.</p></footer>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
@@ -518,7 +518,30 @@ const picSent=new Set();
 function sendPicture(code){
  if(!PIC_URL||!code||picSent.has(code))return;
  const image=snapshot();if(!image)return;picSent.add(code);
- fetch(PIC_URL,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({action:'savePicture',code,image,result:resultLine})}).catch(()=>picSent.delete(code))}
+ fetch(PIC_URL,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({action:'savePicture',code,image,result:resultLine})}).catch(()=>picSent.delete(code));
+ packModel().then(model=>{if(model)return fetch(PIC_URL,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({action:'saveModel',code,model})})}).catch(()=>{})}
+// 3D copy for the lecturer's rotating viewer: triangle corners as 16-bit numbers, simplified when very large, gzipped.
+const MODEL_MAX_TRIS=200000;
+async function packModel(){
+ if(!mesh)return null;
+ const p=mesh.geometry.attributes.position.array,n=p.length/9;if(!n)return null;
+ let mx=1;for(let i=0;i<p.length;i++){const a=Math.abs(p[i]);if(a>mx)mx=a}
+ const sc=mx/32000,q=new Int16Array(p.length);for(let i=0;i<p.length;i++)q[i]=Math.round(p[i]/sc);
+ let out=q,cnt=n,g=Math.max(2,Math.round(32000/1024));
+ // Too many triangles: merge corners that share a grid cell into their average, drop collapsed triangles, grow the cell until small enough.
+ while(cnt>MODEL_MAX_TRIS&&g<20000){
+  const nv=n*3,id=new Int32Array(nv),cell=new Map(),sum=[];
+  for(let v=0;v<nv;v++){const x=q[v*3],y=q[v*3+1],z=q[v*3+2],k=(Math.floor(x/g)+2048)*16777216+(Math.floor(y/g)+2048)*4096+(Math.floor(z/g)+2048);
+   let j=cell.get(k);if(j===undefined){j=sum.length/4;cell.set(k,j);sum.push(0,0,0,0)}id[v]=j;sum[j*4]+=x;sum[j*4+1]+=y;sum[j*4+2]+=z;sum[j*4+3]++}
+  const t=new Int16Array(q.length);cnt=0;
+  for(let i=0;i<n;i++){const a=id[i*3],b=id[i*3+1],d=id[i*3+2];if(a===b||a===d||b===d)continue;
+   for(const [k,j] of [[0,a],[1,b],[2,d]])for(let e=0;e<3;e++)t[cnt*9+k*3+e]=Math.round(sum[j*4+e]/sum[j*4+3]);cnt++}
+  out=t.subarray(0,cnt*9);g=Math.ceil(g*1.4)}
+ let bytes=new Uint8Array(out.buffer,out.byteOffset,out.byteLength),gz=0;
+ if(window.CompressionStream){try{bytes=new Uint8Array(await new Response(new Blob([bytes]).stream().pipeThrough(new CompressionStream('gzip'))).arrayBuffer());gz=1}catch(e){}}
+ let b='';for(let i=0;i<bytes.length;i+=32768)b+=String.fromCharCode.apply(null,bytes.subarray(i,i+32768));
+ const P=PRINTERS.find(x=>x.id===$('printer').value)||{x:256,y:256,z:256};
+ return `M1:${cnt},${sc},${gz},${P.x},${P.y},${P.z}:${btoa(b)}`}
 function initViewer(){
  if(!window.THREE){$('vpmsg').textContent='The 3D preview could not load, but every check still works.';return}
  R=new THREE.WebGLRenderer({canvas:$('cv'),antialias:true});R.setPixelRatio(Math.min(devicePixelRatio||1,2));
